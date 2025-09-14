@@ -33,9 +33,12 @@ from dataclasses import dataclass
 import sys
 import os
 
+# Add parent directory to path for package imports
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 # Package imports - NO fallbacks, enforce clean imports
 try:
-    from doge_mm.packages.risk.rate_limiter import AdaptiveRateLimiter
+    from packages.risk.rate_limiter import AdaptiveRateLimiter
 except ImportError:
     # Fallback import
     try:
@@ -64,11 +67,11 @@ if not API_KEY or not API_SECRET:
     from config_loader import API_KEY, API_SECRET
 
 SYMBOL = 'DOGEUSDT'
-from doge_mm.packages.connectors.turbo_connector_v2 import TurboConnectorV2
+from packages.connectors.turbo_connector_v2 import TurboConnectorV2
 
 # 批量替换器 - 可选优化组件
 try:
-    from doge_mm.packages.exec.batch_replacer import get_batch_replacer
+    from packages.exec.batch_replacer import get_batch_replacer
     BATCH_REPLACER_AVAILABLE = True
 except ImportError:
     BATCH_REPLACER_AVAILABLE = False
@@ -92,7 +95,7 @@ else:
 
 # Phase 7.1 导入价差优化器
 try:
-    from doge_mm.packages.exec.dynamic_spread_optimizer import DynamicSpreadOptimizer
+    from packages.exec.dynamic_spread_optimizer import DynamicSpreadOptimizer
     phase71_available = True
     logger.info("✅ Phase 7.1 价差优化器导入成功")
 except ImportError as e:
@@ -101,9 +104,9 @@ except ImportError as e:
 
 # Phase 7.4 导入PIA和DCR组件
 try:
-    from doge_mm.packages.exec.proactive_inventory_allocator import ProactiveInventoryAllocator
-    from doge_mm.packages.exec.deterministic_convergence_rebalancer import DeterministicConvergenceRebalancer
-    from doge_mm.packages.exec.liquidity_envelope_manager import LiquidityEnvelopeManager
+    from packages.exec.proactive_inventory_allocator import ProactiveInventoryAllocator
+    from packages.exec.deterministic_convergence_rebalancer import DeterministicConvergenceRebalancer
+    from packages.exec.liquidity_envelope_manager import LiquidityEnvelopeManager
     phase74_components_available = True
     logger.info("✅ Phase 7.4 PIA、DCR和LiquidityEnvelopeManager组件导入成功")
 except ImportError as e:
@@ -112,7 +115,7 @@ except ImportError as e:
 
 # Phase 7.2 导入IntelligentBatchExecutor（批量执行引擎）
 try:
-    from doge_mm.packages.exec.intelligent_batch_executor import IntelligentBatchExecutor, BatchOrder, OrderLayer
+    from packages.exec.intelligent_batch_executor import IntelligentBatchExecutor, BatchOrder, OrderLayer
     phase72_ibe_available = True
     logger.info("✅ Phase 7.2 IntelligentBatchExecutor批量引擎导入成功")
 except ImportError as e:
@@ -1588,7 +1591,7 @@ class DeltaNeutralStrategyV775:
                     maker_rate = 100.0 * maker_fills / max(1, total_fills)
 
                     weight_info = ""
-                    if hasattr(self.connector, 'weight_monitor'):
+                    if hasattr(self.connector, 'weight_monitor') and self.connector.weight_monitor:
                         ws = self.connector.weight_monitor.get_status()
                         weight_info = f" | weight={ws.get('usage_pct', 0):.0f}%"
 
@@ -2451,7 +2454,7 @@ class DeltaNeutralStrategyV775:
         cycle_start = time.perf_counter()
         
         # 权重水位检查（一步到位改造）
-        if hasattr(self.connector, 'weight_monitor'):
+        if hasattr(self.connector, 'weight_monitor') and self.connector.weight_monitor:
             weight_status = self.connector.weight_monitor.get_status()
             usage_pct = weight_status.get('usage_pct', 0)
             
